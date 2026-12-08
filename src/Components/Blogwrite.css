@@ -434,6 +434,9 @@
     /* background-image: linear-gradient(to bottom, #151113, #120f11, #0f0c0f, #0b090c, #070608, #0a090c, #0c0c0f, #0e0f12, #131619, #161d20, #1a2325, #1e2a29); */
 }
 
+main.homepage .recent-post {
+    margin: 50px 0;
+}
 
 main.homepage .recent-post .post-items {
     padding: 0;

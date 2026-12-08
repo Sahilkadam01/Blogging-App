@@ -1,5 +1,5 @@
 import React from 'react'
-import { SignIn, SignedOut, SignInButton, UserButton } from "@clerk/clerk-react";
+import { SignIn, Show, SignInButton, UserButton } from "@clerk/react";
 
 const LoginPage = () => {
   return (

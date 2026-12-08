@@ -1,7 +1,7 @@
 import React from 'react'
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom'
-import { SignedOut } from "@clerk/clerk-react";
+import { Show } from "@clerk/react";
 import { IoClose, IoMenu } from "react-icons/io5";
 
 const Nav = () => {
@@ -46,13 +46,13 @@ const Nav = () => {
 
                             </li>
                             <li>
-                                <SignedOut>
+                                <Show when="signed-out">
                                     <Link to='loginpage' className='login-btn'>Log in
                                         <div class="arrow-wrapper">
                                             <div class="arrow"></div>
                                         </div>
                                     </Link>
-                                </SignedOut>
+                                </Show>
                             </li>
                         </ul>
                     </div>
@@ -124,19 +124,19 @@ const Nav = () => {
 
                         </li>
                         <li>
-                            <SignedOut>
+                            <Show when="signed-out">
                                 <Link to='loginpage' className='login-btn'>Log in
                                     <div class="arrow-wrapper">
                                         <div class="arrow"></div>
                                     </div>
                                 </Link>
-                            </SignedOut>
+                            </Show>
                         </li>
                     </ul>
                 </div>
             </div>
         </>
-    )
+    );
 }
 
 export default Nav

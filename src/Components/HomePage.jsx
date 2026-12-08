@@ -3,16 +3,12 @@ import MainCategoryHome from './MainCategoryHome'
 import FeaturedpostHome from './FeaturedpostHome'
 import Postitems from './Postitems'
 import { Link } from 'react-router-dom'
-import SplashCursor from './background-components/SplashCursor'
-
-
-
 
 
 const HomePage = () => {
   return (
     <main className='homepage'>
-      <SplashCursor />
+      
       <div className='home-wrapper'>
         <div className='cont1'>
           <Link className="link" to='/'>Home</Link>

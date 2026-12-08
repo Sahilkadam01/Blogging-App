@@ -1,5 +1,5 @@
 import React from 'react'
-import { SignUp, SignedOut, SignInButton, UserButton } from "@clerk/clerk-react";
+import { SignUp, Show, SignInButton, UserButton } from "@clerk/react";
 import BacktoHomeBtn from './BacktoHomeBtn';
 
 

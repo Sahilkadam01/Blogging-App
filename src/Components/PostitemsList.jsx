@@ -1,54 +1,70 @@
-import React from 'react'
-import { useState } from 'react';
 
-const PostitemsList = () => {
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 
-    const [hovered, setHovered] = useState(false);
+const PostitemsList = ({ post }) => {
+  const [hovered, setHovered] = useState(false);
 
-    return (
+  // Avoid rendering an empty card
+  if (!post) return null;
 
-      <>
-        <div
-          className="card3d-container"
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => setHovered(false)}
-        >
+  const formattedDate = post.createdAt
+    ? new Date(post.createdAt).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : '';
 
-          <div className={`card3d ${hovered ? 'flipped' : ''}`}>
-            {/* Front: Image */}
-            <div className="card-front">
-              <img src="./images/1.jpg" alt="Shoe" />
-              <h1>Sahil kadam</h1>
-            </div>
+  const plainDescription = (post.description || '')
+    .replace(/<[^>]*>/g, '')
+    .trim();
 
-            {/* Back: Details */}
-            <div className="card-back">
-              <h1>Post Title</h1>
-              <div className='post-date'>
-                <p>Posted By Jhon Deo <mark>On Monday</mark></p>
-              </div>
-              <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Deleniti consequuntur iure omnis laboriosam quae fugit asperiores nulla accusamus libero? Ipsum error esse sequi cum suscipit atque velit repudiandae, modi voluptatum.</p>
-              <button className='btn btn-primary'>Read More</button>
-            </div>
+  return (
+    <>
+      <div
+        className="card3d-container"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+      >
+        <div className={`card3d ${hovered ? 'flipped' : ''}`}>
+
+          {/* Front: Image */}
+          <div className="card-front">
+            <img
+              src={post.coverImage || './images/1.jpg'}
+              alt={post.title || 'Blog cover'}
+            />
+            <h1>{post.authorName || 'Laspiran'}</h1>
           </div>
+
+          {/* Back: Details */}
+          <div className="card-back">
+            <h1>{post.title}</h1>
+
+            <div className="post-date">
+              <p>
+                Posted By {post.authorName || 'Laspiran'}
+                {formattedDate && (
+                  <mark>On {formattedDate}</mark>
+                )}
+              </p>
+            </div>
+
+            <p>{plainDescription}</p>
+
+            <Link
+              to={`/singlepost/${post.slug || post._id}`}
+              className="btn btn-primary"
+            >
+              Read More
+            </Link>
+          </div>
+
         </div>
-      </>
+      </div>
+    </>
+  );
+};
 
-
-
-      // <div className='post-list-items'>
-      //     <img src='/images/1.jpg'></img>
-      //     <div className='post-list-items-details'>
-      //         {/* <h2>Post 1</h2> */}
-      //         <h1>Post Title</h1>
-      //         <div className='post-date'>
-      //             <p>Posted By Jhon Deo <mark>On Monday</mark></p>
-      //         </div>
-      //         <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Deleniti consequuntur iure omnis laboriosam quae fugit asperiores nulla accusamus libero? Ipsum error esse sequi cum suscipit atque velit repudiandae, modi voluptatum.</p>
-      //         <button className='btn btn-primary'>Read More</button>
-      //     </div>
-      // </div>
-    )
-  }
-
-  export default PostitemsList
+export default PostitemsList;

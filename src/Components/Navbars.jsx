@@ -2,7 +2,7 @@ import Container from 'react-bootstrap/Container';
 import Nav from 'react-bootstrap/Nav';
 import Navbar from 'react-bootstrap/Navbar';
 import NavDropdown from 'react-bootstrap/NavDropdown';
-import { SignedOut} from "@clerk/clerk-react";
+import { Show} from "@clerk/react";
 import { Link } from 'react-router-dom';
 
 
@@ -18,9 +18,9 @@ function Navbars() {
             <Nav.Link href="post">Posts</Nav.Link>
             <Nav.Link href="singlepost">Singlepost</Nav.Link>
 
-            <SignedOut>
+            <Show when="signed-out">
             <Nav.Link href="loginpage">Login</Nav.Link>
-            </SignedOut>
+            </Show>
 
             <NavDropdown title="All Posts" id="basic-nav-dropdown">
               <NavDropdown.Item href="#action/3.1">Action</NavDropdown.Item>
