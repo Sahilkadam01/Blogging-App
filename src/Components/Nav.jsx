@@ -1,142 +1,217 @@
-import React from 'react'
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom'
-import { Show } from "@clerk/react";
-import { IoClose, IoMenu } from "react-icons/io5";
+
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useUser, useClerk } from '@clerk/react';
+import { IoClose, IoMenu } from 'react-icons/io5';
 
 const Nav = () => {
-
     const [isOpen, setIsOpen] = useState(false);
 
+    const { isLoaded, isSignedIn, user } = useUser();
+    const { signOut } = useClerk();
+    const navigate = useNavigate();
+
     const toggleMenu = () => {
-        setIsOpen(!isOpen);
+        setIsOpen((prev) => !prev);
     };
 
+    const closeMenu = () => {
+        setIsOpen(false);
+    };
 
+    const handleLogout = async () => {
+        try {
+            closeMenu();
+            await signOut({ redirectUrl: '/loginpage' });
+        } catch (error) {
+            console.error('Logout failed:', error);
+        }
+    };
 
+    const userName =
+        user?.fullName ||
+        user?.username ||
+        user?.firstName ||
+        'User';
+
+    const userEmail =
+        user?.primaryEmailAddress?.emailAddress || '';
+
+    const ProfileSection = () => (
+        <div className="nav-profile">
+            <img
+                className="nav-profile-image"
+                src={user?.imageUrl}
+                alt={userName}
+            />
+
+            <div className="nav-profile-details">
+                <span className="nav-profile-name">{userName}</span>
+                <span className="nav-profile-email">{userEmail}</span>
+            </div>
+
+            <button
+                type="button"
+                className="nav-logout-btn"
+                onClick={handleLogout}
+            >
+                Logout
+            </button>
+        </div>
+    );
+
+    const LoginLink = () => (
+        <Link
+            to="/loginpage"
+            className="login-btn"
+            onClick={closeMenu}
+        >
+            Log in
+            <div className="arrow-wrapper">
+                <div className="arrow"></div>
+            </div>
+        </Link>
+    );
 
     return (
-        <>
-            <div className='navbar-cont'>
+        <div className="navbar-cont">
+            <div className="navbar-wrapper">
 
-                <div className= 'navbar-wrapper'>
-                    <div className='logo-section'>
-                        {/* <img className='logo-image' src='./images/logo1.jpg' /> */}
-                        <h1>Laspiran Ka Peer</h1>
-                    </div>
-
-                    <div className='nav-links'>
-                        <ul>
-                            <li>
-                                <Link to='/' className='nav-items links'>Home</Link>
-
-                            </li>
-
-                            <li>
-                                <Link to='register' className='nav-items links'>Register</Link>
-
-                            </li>
-
-                            <li>
-                                <Link to='post' className='nav-items links'>Posts</Link>
-
-                            </li>
-                            <li>
-                                <Link to='singlepost' className='nav-items links'>Popular-Posts</Link>
-
-                            </li>
-                            <li>
-                                <Show when="signed-out">
-                                    <Link to='loginpage' className='login-btn'>Log in
-                                        <div class="arrow-wrapper">
-                                            <div class="arrow"></div>
-                                        </div>
-                                    </Link>
-                                </Show>
-                            </li>
-                        </ul>
-                    </div>
-                    <div className='close-icon'><IoClose /></div>
-                    <div className='menu-icon' onClick={toggleMenu}><IoMenu /></div>
+                <div className="logo-section">
+                    <h1>Laspiran Ka Peer</h1>
                 </div>
 
-                {/* second header */}
-                {/* <div className={'navbar-wrapper header'}>
-                <div className='logo-section logo'> */}
-                {/* <img src='logo.png' /> */}
-                {/* <h1>Laspiran Ka Peer</h1>
-                </div>
-
-                <div className='nav-links'>
-                    <ul className='linkssss'>
-                        <li>
-                            <Link to='/' className='nav-items links link-items'>Home</Link>
-
-                        </li>
-
-                        <li>
-                            <Link to='register' className='nav-items links link-items'>Register</Link>
-
-                        </li>
-
-                        <li>
-                            <Link to='post' className='nav-items links link-items'>Posts</Link>
-
-                        </li>
-                        <li>
-                            <Link to='singlepost' className='nav-items links link-items'>Popular-Posts</Link>
-
-                        </li>
-                        <li>
-                            <SignedOut>
-                                <Link to='loginpage' className='login-btn link-items'>Log in
-                                    <div class="arrow-wrapper">
-                                        <div class="arrow"></div>
-                                    </div>
-                                </Link>
-                            </SignedOut>
-                        </li>
-                    </ul>
-                </div>
-                <div className='close-icon'><IoClose /></div>
-                <div className='menu-icon' onClick={toggleMenu}><IoMenu /></div>
-            </div> */}
-
-                {/* mobile menu */}
-                <div className={`nav-links mobile-menu ${isOpen ? 'open' : ''}`}>
+                {/* Desktop Navigation */}
+                <div className="nav-links">
                     <ul>
                         <li>
-                            <Link to='/' className='nav-items links'>Home</Link>
-
+                            <Link
+                                to="/"
+                                className="nav-items links"
+                                onClick={closeMenu}
+                            >
+                                Home
+                            </Link>
                         </li>
 
-                        <li>
-                            <Link to='register' className='nav-items links'>Register</Link>
-
-                        </li>
-
-                        <li>
-                            <Link to='post' className='nav-items links'>Posts</Link>
-
-                        </li>
-                        <li>
-                            <Link to='singlepost' className='nav-items links'>Popular-Posts</Link>
-
-                        </li>
-                        <li>
-                            <Show when="signed-out">
-                                <Link to='loginpage' className='login-btn'>Log in
-                                    <div class="arrow-wrapper">
-                                        <div class="arrow"></div>
-                                    </div>
+                        {!isSignedIn && (
+                            <li>
+                                <Link
+                                    to="/register"
+                                    className="nav-items links"
+                                    onClick={closeMenu}
+                                >
+                                    Register
                                 </Link>
-                            </Show>
+                            </li>
+                        )}
+
+                        <li>
+                            <Link
+                                to="/post"
+                                className="nav-items links"
+                                onClick={closeMenu}
+                            >
+                                Posts
+                            </Link>
                         </li>
+
+                        <li>
+                            <Link
+                                to="/singlepost"
+                                className="nav-items links"
+                                onClick={closeMenu}
+                            >
+                                Popular-Posts
+                            </Link>
+                        </li>
+
+                        {isLoaded && (
+                            <li>
+                                {isSignedIn ? (
+                                    <ProfileSection />
+                                ) : (
+                                    <LoginLink />
+                                )}
+                            </li>
+                        )}
                     </ul>
                 </div>
-            </div>
-        </>
-    );
-}
 
-export default Nav
+                {/* Mobile Menu Icons */}
+                <div
+                    className="close-icon"
+                    onClick={toggleMenu}
+                >
+                    <IoClose />
+                </div>
+
+                <div
+                    className="menu-icon"
+                    onClick={toggleMenu}
+                >
+                    <IoMenu />
+                </div>
+            </div>
+
+            {/* Mobile Navigation */}
+            <div className={`nav-links mobile-menu ${isOpen ? 'open' : ''}`}>
+                <ul>
+                    <li>
+                        <Link
+                            to="/"
+                            className="nav-items links"
+                            onClick={closeMenu}
+                        >
+                            Home
+                        </Link>
+                    </li>
+
+                    {!isSignedIn && (
+                        <li>
+                            <Link
+                                to="/register"
+                                className="nav-items links"
+                                onClick={closeMenu}
+                            >
+                                Register
+                            </Link>
+                        </li>
+                    )}
+
+                    <li>
+                        <Link
+                            to="/post"
+                            className="nav-items links"
+                            onClick={closeMenu}
+                        >
+                            Posts
+                        </Link>
+                    </li>
+
+                    <li>
+                        <Link
+                            to="/singlepost"
+                            className="nav-items links"
+                            onClick={closeMenu}
+                        >
+                            Popular-Posts
+                        </Link>
+                    </li>
+
+                    {isLoaded && (
+                        <li>
+                            {isSignedIn ? (
+                                <ProfileSection />
+                            ) : (
+                                <LoginLink />
+                            )}
+                        </li>
+                    )}
+                </ul>
+            </div>
+        </div>
+    );
+};
+
+export default Nav;
