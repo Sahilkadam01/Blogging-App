@@ -1,5 +1,38 @@
 /* new css start here */
 
+
+
+.comment-delete-btn {
+    border: none;
+    background: transparent;
+    color: #d9534f;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    margin-left: auto;
+}
+
+.comment-delete-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.comment-error {
+    color: #d9534f;
+    margin: 10px 0;
+}
+
+.comment-success {
+    color: #27834a;
+    margin: 10px 0;
+}
+
+.no-comments {
+    margin: 20px 0;
+    opacity: 0.7;
+}
+
+
 .nav-profile {
     display: flex;
     align-items: center;

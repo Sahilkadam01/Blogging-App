@@ -177,8 +177,7 @@ const SinglepostPage = () => {
         </div>
 
       </div>
-
-      <Comments />
+<Comments blogId={post._id} />
 
     </div>
   );
