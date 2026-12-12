@@ -14,30 +14,22 @@ const authMiddleware = async (req, res, next) => {
 
     const token = authorization.substring(7);
 
+    const authorizedParties = [
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+      process.env.FRONTEND_URL,
+    ].filter(Boolean);
+
     const verifiedToken = await verifyToken(token, {
       secretKey: process.env.CLERK_SECRET_KEY,
-      authorizedParties: [
-        'http://localhost:5173',
-        'http://127.0.0.1:5173',
-      ],
+      authorizedParties,
     });
 
     req.userId = verifiedToken.sub;
 
-    console.log('CLERK TOKEN VERIFIED:', {
-      userId: verifiedToken.sub,
-      issuer: verifiedToken.iss,
-      authorizedParty: verifiedToken.azp,
-    });
-
     next();
   } catch (error) {
-    console.error('CLERK TOKEN VERIFICATION FAILED:', {
-      name: error.name,
-      code: error.code,
-      message: error.message,
-      status: error.status,
-    });
+    console.error('Clerk authentication failed:', error.message);
 
     return res.status(401).json({
       success: false,

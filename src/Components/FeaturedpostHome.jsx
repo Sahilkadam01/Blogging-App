@@ -97,7 +97,7 @@ const FeaturedpostHome = () => {
           />
 
           <div className="image-deatils">
-            <span>{getNumber(0)}</span>
+            {/* <span>{getNumber(0)}</span> */}
             <span>{featuredBlog.category || 'General'}</span>
             <h1>{featuredBlog.title}</h1>
           </div>
@@ -107,34 +107,33 @@ const FeaturedpostHome = () => {
       {/* Other Three Latest Blogs - Right Section */}
       <div className="feature-wrapper-right">
 
-        {otherBlogs.map((blog, index) => (
-          <div
+    {otherBlogs.slice(0, 3).map((blog, index) => (
+        <div
             className={`blogs image-${index + 1}`}
             key={blog._id}
-          >
+        >
             <Link
-              to={getBlogLink(blog)}
-              className="featured-blog-link"
+                to={getBlogLink(blog)}
+                className="featured-blog-link"
             >
-              <img
-                src={getImage(blog)}
-                alt={blog.title}
-                loading="lazy"
-                onError={(e) => {
-                  e.currentTarget.src = '/images/1.jpg';
-                }}
-              />
+                <img
+                    src={getImage(blog)}
+                    alt={blog.title}
+                    loading="lazy"
+                    onError={(e) => {
+                        e.currentTarget.src = '/images/1.jpg';
+                    }}
+                />
 
-              <div className="image-deatils">
-                <span>{getNumber(index + 1)}</span>
-                <span>{blog.category || 'General'}</span>
-                <h1>{blog.title}</h1>
-              </div>
+                <div className="image-deatils">
+                    <span>{blog.category || 'General'}</span>
+                    <h2>{blog.title}</h2>
+                </div>
             </Link>
-          </div>
-        ))}
+        </div>
+    ))}
 
-      </div>
+</div>
     </div>
   );
 };

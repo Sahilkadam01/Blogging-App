@@ -2,6 +2,10 @@
 const express = require('express');
 const router = express.Router();
 
+// Middleware
+const authMiddleware = require('../middleware/authMiddleware');
+const adminMiddleware = require('../middleware/adminMiddleware');
+
 // Blog controller
 const {
     createBlog,
@@ -10,6 +14,8 @@ const {
     getMyBlogs,
     updateBlog,
     deleteBlog,
+    getAdminBlogs,
+    getAdminBlog,
 } = require('../controllers/blogController');
 
 // Comment controller
@@ -18,9 +24,6 @@ const {
     createComment,
     deleteComment,
 } = require('../controllers/commentController');
-
-// Authentication middleware
-const authMiddleware = require('../middleware/authMiddleware');
 
 // Image upload middleware
 const {
@@ -36,18 +39,26 @@ const {
 // Get all published blogs
 router.get('/', getBlogs);
 
-// Get comments for a published blog
+// Get comments for a blog
 router.get('/:blogId/comments', getComments);
 
+// Get one published blog by ID or slug
+router.get('/:idOrSlug', getSingleBlog);
+
 
 // ======================================
-// PROTECTED BLOG ROUTES
+// AUTHOR ROUTES
 // ======================================
 
-// Get logged-in user's blogs
-router.get('/my-blogs', authMiddleware, getMyBlogs);
+// Get logged-in author's own blogs
+// Includes published blogs and drafts
+router.get(
+    '/my-blogs',
+    authMiddleware,
+    getMyBlogs
+);
 
-// Create a blog with an optional cover image
+// Create a new blog
 router.post(
     '/',
     authMiddleware,
@@ -56,7 +67,7 @@ router.post(
     createBlog
 );
 
-// Update a blog
+// Update author's own blog only
 router.put(
     '/:id',
     authMiddleware,
@@ -65,35 +76,73 @@ router.put(
     updateBlog
 );
 
-// Delete a blog
-router.delete('/:id', authMiddleware, deleteBlog);
+
+// ======================================
+// ADMIN ROUTES
+// ======================================
+
+// Get all blogs, including drafts
+router.get(
+    '/admin/blogs',
+    authMiddleware,
+    adminMiddleware,
+    getAdminBlogs
+);
+
+// Get any blog by ID
+router.get(
+    '/admin/blogs/:id',
+    authMiddleware,
+    adminMiddleware,
+    getAdminBlog
+);
+
+// Admin creates a blog
+router.post(
+    '/admin/blogs',
+    authMiddleware,
+    adminMiddleware,
+    uploadBlogImage,
+    uploadToCloudinary,
+    createBlog
+);
+
+// Admin edits any author's blog
+router.put(
+    '/admin/blogs/:id',
+    authMiddleware,
+    adminMiddleware,
+    uploadBlogImage,
+    uploadToCloudinary,
+    updateBlog
+);
+
+// Only admin can delete blogs
+router.delete(
+    '/admin/blogs/:id',
+    authMiddleware,
+    adminMiddleware,
+    deleteBlog
+);
 
 
 // ======================================
 // COMMENT ROUTES
 // ======================================
 
-// Add a comment
+// Create comment
 router.post(
     '/:blogId/comments',
     authMiddleware,
     createComment
 );
 
-// Delete own comment
+// Delete comment
 router.delete(
     '/comments/:commentId',
     authMiddleware,
     deleteComment
 );
-
-
-// ======================================
-// PUBLIC SINGLE BLOG ROUTE
-// ======================================
-
-// Get a single blog by ID or slug
-router.get('/:idOrSlug', getSingleBlog);
 
 
 module.exports = router;

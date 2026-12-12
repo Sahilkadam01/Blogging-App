@@ -1,6 +1,8 @@
 
 import React, { useEffect, useState } from 'react';
 import PostitemsList from './PostitemsList';
+import BacktoHomeBtn from '../Components/BacktoHomeBtn'
+
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -42,7 +44,10 @@ const Postitems = () => {
   }, []);
 
   return (
+    <>
+     <BacktoHomeBtn/>
     <div className="post-items">
+     
 
       {loading && <p>Loading blogs...</p>}
 
@@ -62,6 +67,7 @@ const Postitems = () => {
       ))}
 
     </div>
+    </>
   );
 };
 

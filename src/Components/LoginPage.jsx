@@ -1,12 +1,22 @@
-import React from 'react'
-import { SignIn, Show, SignInButton, UserButton } from "@clerk/react";
+
+import React from 'react';
+import { SignIn } from '@clerk/react';
+import { useSearchParams } from 'react-router-dom';
 
 const LoginPage = () => {
-  return (
-    <div className='login-page'>
-      <SignIn signUpUrl='/register'/>
-      </div>
-  )
-}
+  const [searchParams] = useSearchParams();
 
-export default LoginPage
+  const redirectUrl = searchParams.get('redirect_url') || '/';
+
+  return (
+    <div className="login-page">
+      <SignIn
+        signUpUrl="/register"
+        forceRedirectUrl={redirectUrl}
+        fallbackRedirectUrl={redirectUrl}
+      />
+    </div>
+  );
+};
+
+export default LoginPage;

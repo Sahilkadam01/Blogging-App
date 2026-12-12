@@ -3,6 +3,19 @@ const Blog = require('../models/Blog');
 const sanitizeHtml = require('sanitize-html');
 const mongoose = require('mongoose');
 const cloudinary = require('../config/cloudinary');
+const { createClerkClient } = require('@clerk/backend');
+
+// ======================================
+// CLERK CLIENT
+// ======================================
+
+const clerkClient = createClerkClient({
+  secretKey: process.env.CLERK_SECRET_KEY,
+});
+
+// ======================================
+// HELPER FUNCTIONS
+// ======================================
 
 // Sanitize ReactQuill HTML
 const cleanBlogContent = (content) => {
@@ -25,20 +38,17 @@ const cleanBlogContent = (content) => {
   });
 };
 
-// Check whether the editor contains actual text or images
+// Check whether content contains text or images
 const hasBlogContent = (content) => {
   const text = content
     .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&#160;/g, ' ')
+    .replace(/&nbsp;|&#160;/gi, ' ')
     .trim();
 
-  const hasImage = /<img\b/i.test(content);
-
-  return Boolean(text || hasImage);
+  return Boolean(text || /<img\b/i.test(content));
 };
 
-// Remove an uploaded Cloudinary image if blog creation fails
+// Remove newly uploaded image if a request fails
 const removeUploadedImage = async (req) => {
   if (!req.file?.cloudinaryPublicId) return;
 
@@ -49,7 +59,10 @@ const removeUploadedImage = async (req) => {
   }
 };
 
+// ======================================
 // CREATE BLOG
+// ======================================
+
 const createBlog = async (req, res) => {
   try {
     const {
@@ -68,7 +81,7 @@ const createBlog = async (req, res) => {
       });
     }
 
-    if (!['Travel', 'Food', 'sketech'].includes(category)) {
+    if (!['Travel', 'Food', 'Sketech', 'Development', 'Technology', 'Design'].includes(category)) {
       return res.status(400).json({
         success: false,
         message: 'Please select a valid blog category.',
@@ -107,10 +120,8 @@ const createBlog = async (req, res) => {
       message: 'Blog created successfully.',
       blog,
     });
-
   } catch (error) {
     await removeUploadedImage(req);
-
     console.error('Create Blog Error:', error);
 
     if (error.name === 'ValidationError') {
@@ -134,7 +145,10 @@ const createBlog = async (req, res) => {
   }
 };
 
+// ======================================
 // GET ALL PUBLISHED BLOGS
+// ======================================
+
 const getBlogs = async (req, res) => {
   try {
     const {
@@ -148,9 +162,7 @@ const getBlogs = async (req, res) => {
     const currentPage = Math.max(1, Number(page) || 1);
     const pageLimit = Math.min(50, Math.max(1, Number(limit) || 20));
 
-    const filter = {
-      status: 'published',
-    };
+    const filter = { status: 'published' };
 
     if (category) {
       filter.category = category;
@@ -177,12 +189,10 @@ const getBlogs = async (req, res) => {
       'most-popular': { views: -1, createdAt: -1 },
     };
 
-    const sortOrder = sortOptions[sort] || sortOptions.newest;
-
     const [blogs, totalBlogs] = await Promise.all([
       Blog.find(filter)
         .select('-content')
-        .sort(sortOrder)
+        .sort(sortOptions[sort] || sortOptions.newest)
         .skip((currentPage - 1) * pageLimit)
         .limit(pageLimit)
         .lean(),
@@ -199,7 +209,6 @@ const getBlogs = async (req, res) => {
         totalPages: Math.ceil(totalBlogs / pageLimit),
       },
     });
-
   } catch (error) {
     console.error('Get Blogs Error:', error);
 
@@ -210,7 +219,11 @@ const getBlogs = async (req, res) => {
   }
 };
 
+// ======================================
 // GET SINGLE PUBLISHED BLOG BY ID OR SLUG
+// ALSO FETCH AUTHOR DETAILS FROM CLERK
+// ======================================
+
 const getSingleBlog = async (req, res) => {
   try {
     const { idOrSlug } = req.params;
@@ -222,7 +235,9 @@ const getSingleBlog = async (req, res) => {
             { slug: idOrSlug },
           ],
         }
-      : { slug: idOrSlug };
+      : {
+          slug: idOrSlug,
+        };
 
     const blog = await Blog.findOne({
       ...query,
@@ -236,6 +251,7 @@ const getSingleBlog = async (req, res) => {
       });
     }
 
+    // Increment views
     await Blog.updateOne(
       { _id: blog._id },
       { $inc: { views: 1 } }
@@ -243,9 +259,61 @@ const getSingleBlog = async (req, res) => {
 
     blog.views += 1;
 
+    // Default author details from MongoDB
+    let authorName = blog.authorName || 'Author';
+    let authorImage = blog.authorImage || '';
+
+    // Fetch the original author using the saved Clerk User ID
+    if (blog.authorId) {
+      try {
+        const author = await clerkClient.users.getUser(
+          blog.authorId
+        );
+
+        const fullName = [
+          author.firstName,
+          author.lastName,
+        ]
+          .filter(Boolean)
+          .join(' ');
+
+        const primaryEmail = author.emailAddresses?.find(
+          (email) =>
+            email.id === author.primaryEmailAddressId
+        )?.emailAddress;
+
+        authorName =
+          fullName ||
+          author.username ||
+          primaryEmail?.split('@')[0] ||
+          authorName;
+
+        authorImage = author.imageUrl || authorImage;
+
+      } catch (clerkError) {
+        console.error(
+          'Clerk author lookup failed:',
+          blog.authorId,
+          clerkError.message
+        );
+      }
+    } else {
+      console.warn(
+        'Blog does not have a Clerk authorId:',
+        blog._id
+      );
+    }
+
+    // Return blog with author information
+    const blogData = {
+      ...blog.toObject(),
+      authorName,
+      authorImage,
+    };
+
     return res.status(200).json({
       success: true,
-      blog,
+      blog: blogData,
     });
 
   } catch (error) {
@@ -258,7 +326,10 @@ const getSingleBlog = async (req, res) => {
   }
 };
 
+// ======================================
 // GET LOGGED-IN USER'S BLOGS
+// ======================================
+
 const getMyBlogs = async (req, res) => {
   try {
     const blogs = await Blog.find({
@@ -269,7 +340,6 @@ const getMyBlogs = async (req, res) => {
       success: true,
       blogs,
     });
-
   } catch (error) {
     console.error('Get My Blogs Error:', error);
 
@@ -280,7 +350,129 @@ const getMyBlogs = async (req, res) => {
   }
 };
 
+// ======================================
+// ADMIN: GET ALL BLOGS INCLUDING DRAFTS
+// ======================================
+
+const getAdminBlogs = async (req, res) => {
+  try {
+    const {
+      search = '',
+      status = '',
+      category = '',
+      page = 1,
+      limit = 20,
+    } = req.query;
+
+    const currentPage = Math.max(1, Number(page) || 1);
+    const pageLimit = Math.min(100, Math.max(1, Number(limit) || 20));
+
+    const filter = {};
+
+    if (['draft', 'published'].includes(status)) {
+      filter.status = status;
+    }
+
+    if (category && ['Travel', 'Food', 'sketech'].includes(category)) {
+      filter.category = category;
+    }
+
+    if (search.trim()) {
+      const escapedSearch = search.trim().replace(
+        /[.*+?^${}()|[\]\\]/g,
+        '\\$&'
+      );
+
+      filter.$or = [
+        { title: { $regex: escapedSearch, $options: 'i' } },
+        { description: { $regex: escapedSearch, $options: 'i' } },
+        { authorName: { $regex: escapedSearch, $options: 'i' } },
+      ];
+    }
+
+    const [blogs, totalBlogs, publishedCount, draftCount, allCount] =
+      await Promise.all([
+        Blog.find(filter)
+          .select('-content')
+          .sort({ updatedAt: -1 })
+          .skip((currentPage - 1) * pageLimit)
+          .limit(pageLimit)
+          .lean(),
+
+        Blog.countDocuments(filter),
+        Blog.countDocuments({ status: 'published' }),
+        Blog.countDocuments({ status: 'draft' }),
+        Blog.countDocuments(),
+      ]);
+
+    return res.status(200).json({
+      success: true,
+      blogs,
+      stats: {
+        total: allCount,
+        published: publishedCount,
+        drafts: draftCount,
+      },
+      pagination: {
+        totalBlogs,
+        currentPage,
+        totalPages: Math.ceil(totalBlogs / pageLimit),
+      },
+    });
+  } catch (error) {
+    console.error('Get Admin Blogs Error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch admin blogs.',
+    });
+  }
+};
+
+// ======================================
+// ADMIN: GET ONE BLOG BY ID
+// ======================================
+
+const getAdminBlog = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid blog ID.',
+      });
+    }
+
+    const blog = await Blog.findById(id);
+
+    if (!blog) {
+      return res.status(404).json({
+        success: false,
+        message: 'Blog not found.',
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      blog,
+    });
+  } catch (error) {
+    console.error('Get Admin Blog Error:', error);
+
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch blog.',
+    });
+  }
+};
+
+// ======================================
 // UPDATE BLOG
+// Normal users: own blogs only
+// Admins: any blog
+// ======================================
+
 const updateBlog = async (req, res) => {
   try {
     const { id } = req.params;
@@ -292,10 +484,13 @@ const updateBlog = async (req, res) => {
       });
     }
 
-    const blog = await Blog.findOne({
-      _id: id,
-      authorId: req.userId,
-    });
+    const filter = { _id: id };
+
+    if (!req.isAdmin) {
+      filter.authorId = req.userId;
+    }
+
+    const blog = await Blog.findOne(filter);
 
     if (!blog) {
       return res.status(404).json({
@@ -304,23 +499,27 @@ const updateBlog = async (req, res) => {
       });
     }
 
-    const oldCoverImage = blog.coverImage;
-
-    const allowedFields = [
-      'title',
-      'category',
-      'description',
-      'status',
-    ];
-
-    allowedFields.forEach((field) => {
-      if (req.body[field] !== undefined) {
-        blog[field] = req.body[field];
+    if (req.body.title !== undefined) {
+      if (!req.body.title.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Blog title cannot be empty.',
+        });
       }
-    });
 
-    if (req.file?.cloudinaryUrl) {
-      blog.coverImage = req.file.cloudinaryUrl;
+      blog.title = req.body.title.trim();
+    }
+
+    if (req.body.category !== undefined) {
+      blog.category = req.body.category;
+    }
+
+    if (req.body.description !== undefined) {
+      blog.description = req.body.description.trim();
+    }
+
+    if (req.body.status !== undefined) {
+      blog.status = req.body.status;
     }
 
     if (req.body.content !== undefined) {
@@ -350,18 +549,11 @@ const updateBlog = async (req, res) => {
       });
     }
 
-    await blog.save();
-
-    // Remove the previous Cloudinary image after successful update.
-    // Only remove images belonging to the LasPiran blog-covers folder.
-    if (
-      req.file?.cloudinaryPublicId &&
-      oldCoverImage &&
-      oldCoverImage !== blog.coverImage
-    ) {
-      // The old public ID is not stored in the current Blog schema,
-      // so the old Cloudinary image is left untouched.
+    if (req.file?.cloudinaryUrl) {
+      blog.coverImage = req.file.cloudinaryUrl;
     }
+
+    await blog.save();
 
     return res.status(200).json({
       success: true,
@@ -371,13 +563,19 @@ const updateBlog = async (req, res) => {
 
   } catch (error) {
     await removeUploadedImage(req);
-
     console.error('Update Blog Error:', error);
 
     if (error.name === 'ValidationError') {
       return res.status(400).json({
         success: false,
         message: error.message,
+      });
+    }
+
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: 'A blog with this title already exists.',
       });
     }
 
@@ -388,9 +586,20 @@ const updateBlog = async (req, res) => {
   }
 };
 
+// ======================================
 // DELETE BLOG
+// ONLY ADMIN CAN DELETE
+// ======================================
+
 const deleteBlog = async (req, res) => {
   try {
+    if (!req.isAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only the administrator can delete blogs.',
+      });
+    }
+
     const { id } = req.params;
 
     if (!mongoose.isValidObjectId(id)) {
@@ -400,15 +609,12 @@ const deleteBlog = async (req, res) => {
       });
     }
 
-    const blog = await Blog.findOneAndDelete({
-      _id: id,
-      authorId: req.userId,
-    });
+    const blog = await Blog.findByIdAndDelete(id);
 
     if (!blog) {
       return res.status(404).json({
         success: false,
-        message: 'Blog not found or you do not have permission.',
+        message: 'Blog not found.',
       });
     }
 
@@ -427,11 +633,17 @@ const deleteBlog = async (req, res) => {
   }
 };
 
+// ======================================
+// EXPORT CONTROLLERS
+// ======================================
+
 module.exports = {
   createBlog,
   getBlogs,
   getSingleBlog,
   getMyBlogs,
+  getAdminBlogs,
+  getAdminBlog,
   updateBlog,
   deleteBlog,
 };

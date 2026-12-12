@@ -43,7 +43,7 @@ const blogSchema = new mongoose.Schema(
     category: {
       type: String,
       required: [true, 'Blog category is required'],
-      enum: ['Travel', 'Food', 'sketech'],
+      enum: ['Travel', 'Food', 'Sketech', 'Development', 'Technology', 'Design'],
     },
 
     authorId: {
